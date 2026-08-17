@@ -34,13 +34,21 @@ class Mode:
             "B": b_score,
         }
         result = Calc.decide_result(scores)
-        avg_time = Calc.measure_mac(pattern, filter_a)
+        avg_time = Calc.measure_mac(Calc.calculate_mac, pattern, filter_a)
+        pattern_flat = Calc.pre_process_flat(pattern)
+        filter_flat = Calc.pre_process_flat(filter_a)
+        avg_time_v2 = Calc.measure_mac(Calc.calculate_mac_v2, pattern_flat, filter_flat)
+
+        performance_results = {
+            (len(pattern), "v1"): avg_time,
+            (len(pattern), "v2"): avg_time_v2,
+        }
 
         print_mac_result(
             scores,
             result,
         )
-        print_performance_table({len(pattern): avg_time})
+        print_performance_table(performance_results, Calc.PERFORMANCE_REPEATS)
 
     @staticmethod
     def mode2():
@@ -51,8 +59,18 @@ class Mode:
             [1, 1, 1],
             [0, 1, 0],
         ]
+        sample_3x3_flat = Calc.pre_process_flat(sample_3x3)
         performance_results = {
-            3: Calc.measure_mac(sample_3x3, sample_3x3),
+            (3, "v1"): Calc.measure_mac(
+                Calc.calculate_mac,
+                sample_3x3,
+                sample_3x3,
+            ),
+            (3, "v2"): Calc.measure_mac(
+                Calc.calculate_mac_v2,
+                sample_3x3_flat,
+                sample_3x3_flat,
+            ),
         }
 
         data = data_control.load_data()
@@ -121,11 +139,20 @@ class Mode:
                 for label, filter_matrix in normalized_filters.items()
             }
 
-            if pattern_size not in performance_results:
+            if (pattern_size, "v1") not in performance_results:
                 benchmark_filter = next(iter(normalized_filters.values()))
-                performance_results[pattern_size] = Calc.measure_mac(
+                pattern_flat = Calc.pre_process_flat(pattern)
+                benchmark_filter_flat = Calc.pre_process_flat(benchmark_filter)
+
+                performance_results[(pattern_size, "v1")] = Calc.measure_mac(
+                    Calc.calculate_mac,
                     pattern,
                     benchmark_filter,
+                )
+                performance_results[(pattern_size, "v2")] = Calc.measure_mac(
+                    Calc.calculate_mac_v2,
+                    pattern_flat,
+                    benchmark_filter_flat,
                 )
 
             try:
@@ -155,6 +182,5 @@ class Mode:
                 judgment,
             )
 
-        print_performance_table(performance_results)
         print_result_summary(test_count, pass_count, failed_cases)
-        
+        print_performance_table(performance_results, Calc.PERFORMANCE_REPEATS)

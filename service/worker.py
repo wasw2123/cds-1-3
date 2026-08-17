@@ -124,16 +124,36 @@ def print_mac_result(
     print("------------------------------\n")
 
 
-def print_performance_table(performance_results):
-    print("# 성능 분석 (평균/10회)")
+def print_performance_table(performance_results, repeats):
+    print(f"# 성능 분석 (평균/{repeats:,}회)")
     print()
-    print(f"{'크기':<10}{'평균 시간(ms)':>16}{'연산 횟수':>14}")
-    print("-" * 40)
+    print(
+        f"{'크기':<12}"
+        f"{'평균 시간(ms)':>18}"
+        f"{'연산 횟수 계산':>22}"
+        f"{'v1 대비 개선율':>18}"
+    )
+    print("-" * 70)
 
-    for size in sorted(performance_results):
-        size_label = f"{size}×{size}"
-        average_ms = performance_results[size]
-        operation_count = size ** 2
-        print(f"{size_label:<10}{average_ms:>16.10f}{operation_count:>14}")
+    for (size, version), average_ms in sorted(performance_results.items()):
+        suffix = "" if version == "v1" else "_v2"
+        size_label = f"{size}×{size}{suffix}"
+        operation_text = f"{size} × {size} = {size ** 2}"
+        baseline_ms = performance_results.get((size, "v1"))
+
+        if version == "v1":
+            improvement_text = "기준"
+        elif baseline_ms is None or baseline_ms == 0:
+            improvement_text = "계산 불가"
+        else:
+            improvement = (baseline_ms - average_ms) / baseline_ms * 100
+            improvement_text = f"{improvement:+.2f}%"
+
+        print(
+            f"{size_label:<12}"
+            f"{average_ms:>18.10f}"
+            f"{operation_text:>22}"
+            f"{improvement_text:>18}"
+        )
 
     print()

@@ -113,7 +113,7 @@ def print_mac_result(
     judgment=None,
 ):
     for label, score in scores.items():
-        print(f"{label} 점수: {score:.4f}")
+        print(f"{label} 점수: {score:.12f}")
 
     if expected is None:
         display_result = "판정 불가(UNDECIDED)" if result == "UNDECIDED" else result
@@ -134,6 +134,6 @@ def print_performance_table(performance_results):
         size_label = f"{size}×{size}"
         average_ms = performance_results[size]
         operation_count = size ** 2
-        print(f"{size_label:<10}{average_ms:>16.6f}{operation_count:>14}")
+        print(f"{size_label:<10}{average_ms:>16.10f}{operation_count:>14}")
 
     print()

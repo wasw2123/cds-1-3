@@ -6,11 +6,14 @@ def input_matrix(name: str) -> list[list[float]]:
     for i in range(3):
         while True:
             user_input = input(f"{i + 1}번째 행(공백으로 구분): ").split()
+            
             if len(user_input) != 3:
                 print("각 행은 3개의 숫자로 이루어져야 합니다. 다시 입력해주세요.")
                 continue
             try:
                 row = list(map(float, user_input))
+                if max(row) > 1 or min(row) < 0:
+                    raise ValueError("0과 1 사이의 숫자여야 합니다.")
             except ValueError:
                 print("유효하지 않은 입력입니다. 숫자만 입력해주세요.")
                 continue

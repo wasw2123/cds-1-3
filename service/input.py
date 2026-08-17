@@ -10,7 +10,7 @@ def input_matrix(name: str) -> list[list[float]]:
                 print("각 행은 3개의 숫자로 이루어져야 합니다. 다시 입력해주세요.")
                 continue
             try:
-                row = [float(num) for num in user_input]
+                row = list(map(float, user_input))
             except ValueError:
                 print("유효하지 않은 입력입니다. 숫자만 입력해주세요.")
                 continue

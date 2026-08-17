@@ -19,14 +19,21 @@ class Calc:
 
     
     @classmethod
-    def decide_result(cls, a_score, b_score, label_a: str, label_b: str) -> str:
-        difference = abs(a_score - b_score)
-        if difference < cls.EPSILON:
-            return "판정 불가(UNDECIDED)"
-        if a_score > b_score:
-            return label_a
-        else:
-            return label_b
+    def decide_result(cls, scores: dict[str, float]) -> str:
+        if len(scores) < 2:
+            raise ValueError("판정하려면 필터 점수가 2개 이상 필요합니다.")
+
+        highest_score = max(scores.values())
+        highest_labels = [
+            label
+            for label, score in scores.items()
+            if abs(highest_score - score) < cls.EPSILON
+        ]
+
+        if len(highest_labels) > 1:
+            return "UNDECIDED"
+
+        return highest_labels[0]
 
     @staticmethod
     def measure_mac(pattern, filter_, repeats: int = 10):
@@ -39,6 +46,12 @@ class Calc:
         avg_sec = elapsed_sec / repeats
         avg_ms = avg_sec * 1000
         return avg_ms
-        
+
+    @staticmethod
+    def judge_result(result, expected):
+        if result == expected:
+            return "PASS"
+        return "FAIL"
+
 
         

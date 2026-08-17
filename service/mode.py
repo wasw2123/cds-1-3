@@ -1,5 +1,16 @@
 from service.calc import Calc
 from service.input import input_matrix
+from service.data import data_control
+from service.worker import (
+    get_matrix_validation_error,
+    get_pattern_data,
+    normalize_filters,
+    normalize_label,
+    print_mac_result,
+    print_performance_table,
+    print_result_summary,
+    record_failure,
+)
 
 
 class Mode:
@@ -18,17 +29,132 @@ class Mode:
 
         a_score = Calc.calculate_mac(pattern, filter_a)
         b_score = Calc.calculate_mac(pattern, filter_b)
-        result = Calc.decide_result(a_score, b_score, "필터 A", "필터 B")
+        scores = {
+            "A": a_score,
+            "B": b_score,
+        }
+        result = Calc.decide_result(scores)
         avg_time = Calc.measure_mac(pattern, filter_a)
 
-        print(f"필터 A 점수: {a_score:.4f}")
-        print(f"필터 B 점수: {b_score:.4f}")
-        print(f"결과: {result}")
-        print("------------------------------")
-        print(f"10회 평균 연산 시간: {avg_time:.4f} ms")
-        print(f"연산 횟수: {len(pattern)**2}")
-        print("")
+        print_mac_result(
+            scores,
+            result,
+        )
+        print_performance_table({len(pattern): avg_time})
 
     @staticmethod
     def mode2():
-        print("아직 개발 중입니다")
+        pass_count = 0
+        failed_cases = {}
+        sample_3x3 = [
+            [0, 1, 0],
+            [1, 1, 1],
+            [0, 1, 0],
+        ]
+        performance_results = {
+            3: Calc.measure_mac(sample_3x3, sample_3x3),
+        }
+
+        data = data_control.load_data()
+        if not data:
+            print("데이터를 불러오지 못했습니다.")
+            return
+
+        if not isinstance(data, dict):
+            print("data.json 스키마 오류: 최상위 데이터는 객체여야 합니다.")
+            return
+
+        if "filters" not in data or "patterns" not in data:
+            print("data.json 스키마 오류: filters와 patterns가 필요합니다.")
+            return
+
+        filters = data.get("filters", {})
+        patterns = data.get("patterns", {})
+
+        if not isinstance(filters, dict) or not isinstance(patterns, dict):
+            print("data.json 스키마 오류: filters와 patterns는 객체여야 합니다.")
+            return
+
+        test_count = len(patterns)
+
+        for k, v in patterns.items():
+            try:
+                pattern_size, pattern, expected = get_pattern_data(k, v)
+            except ValueError as error:
+                record_failure(failed_cases, k, f"패턴 데이터 오류: {error}")
+                continue
+
+            matrix_error = get_matrix_validation_error(pattern, pattern_size)
+            if matrix_error:
+                record_failure(failed_cases, k, f"패턴 행렬 오류: {matrix_error}")
+                continue
+
+            filter_ = filters.get(f"size_{pattern_size}")
+            if filter_ is None:
+                record_failure(
+                    failed_cases,
+                    k,
+                    f"필터 없음: size_{pattern_size}",
+                )
+                continue
+
+            try:
+                normalized_filters = normalize_filters(filter_)
+                normalized_expected = normalize_label(expected)
+            except ValueError as error:
+                record_failure(failed_cases, k, f"라벨/필터 오류: {error}")
+                continue
+
+            filter_error = None
+            for label, filter_matrix in normalized_filters.items():
+                matrix_error = get_matrix_validation_error(filter_matrix, pattern_size)
+                if matrix_error:
+                    filter_error = f"{label} 필터 행렬 오류: {matrix_error}"
+                    break
+
+            if filter_error:
+                record_failure(failed_cases, k, filter_error)
+                continue
+
+            scores = {
+                label: Calc.calculate_mac(pattern, filter_matrix)
+                for label, filter_matrix in normalized_filters.items()
+            }
+
+            if pattern_size not in performance_results:
+                benchmark_filter = next(iter(normalized_filters.values()))
+                performance_results[pattern_size] = Calc.measure_mac(
+                    pattern,
+                    benchmark_filter,
+                )
+
+            try:
+                result = Calc.decide_result(scores)
+            except ValueError as error:
+                record_failure(failed_cases, k, f"판정 오류: {error}")
+                continue
+
+            judgment = Calc.judge_result(result, normalized_expected)
+
+            if judgment == "PASS":
+                pass_count += 1
+            else:
+                if result == "UNDECIDED":
+                    reason = "동점(UNDECIDED) 처리 규칙에 따라 FAIL"
+                else:
+                    reason = (
+                        f"판정 불일치: result={result}, "
+                        f"expected={normalized_expected}"
+                    )
+                failed_cases[k] = reason
+            print(f"--- {k} ---")
+            print_mac_result(
+                scores,
+                result,
+                normalized_expected,
+                judgment,
+            )
+
+        print_performance_table(performance_results)
+        print_result_summary(test_count, pass_count, failed_cases)
+        

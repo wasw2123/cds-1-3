@@ -1,5 +1,5 @@
 from service.calc import Calc
-from service.input import input_matrix
+from service.input import get_user_input, input_matrix
 from service.data import data_control
 from service.worker import (
     generate_cross,
@@ -188,20 +188,26 @@ class Mode:
         print_performance_table(performance_results, Calc.PERFORMANCE_REPEATS)
 
     def mode3():
-        filter_a = generate_cross(3)
+        raw = get_user_input("패턴의 크기를 정수로 입력해주세요")
+        try:
+            pattern_num = int(raw)
+        except ValueError:
+            print("정수를 입력해주세요")
+
+        filter_a = generate_cross(pattern_num)
         print("+ 필터 입력 완료")
         
-        filter_b = generate_x(3)
+        filter_b = generate_x(pattern_num)
         print("x 필터 입력 완료")
         
-        pattern = input_matrix("패턴")
+        pattern = input_matrix("패턴", pattern_num)
         print("패턴 입력 완료")
 
         a_score = Calc.calculate_mac(pattern, filter_a)
         b_score = Calc.calculate_mac(pattern, filter_b)
         scores = {
-            "A": a_score,
-            "B": b_score,
+            "+": a_score,
+            "x": b_score,
         }
         result = Calc.decide_result(scores)
         avg_time = Calc.measure_mac(Calc.calculate_mac, pattern, filter_a)

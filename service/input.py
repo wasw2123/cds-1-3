@@ -1,13 +1,13 @@
 
 
-def input_matrix(name: str) -> list[list[float]]:
+def input_matrix(name: str, num: int = 3) -> list[list[float]]:
     matrix = []
     print(f"{name}의 3x3 행렬을 입력하세요")
-    for i in range(3):
+    for i in range(num):
         while True:
             user_input = input(f"{i + 1}번째 행(공백으로 구분): ").split()
             
-            if len(user_input) != 3:
+            if len(user_input) != num:
                 print("각 행은 3개의 숫자로 이루어져야 합니다. 다시 입력해주세요.")
                 continue
             try:

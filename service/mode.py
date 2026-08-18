@@ -2,6 +2,8 @@ from service.calc import Calc
 from service.input import input_matrix
 from service.data import data_control
 from service.worker import (
+    generate_cross,
+    generate_x,
     get_matrix_validation_error,
     get_pattern_data,
     normalize_filters,
@@ -184,3 +186,37 @@ class Mode:
 
         print_result_summary(test_count, pass_count, failed_cases)
         print_performance_table(performance_results, Calc.PERFORMANCE_REPEATS)
+
+    def mode3():
+        filter_a = generate_cross(3)
+        print("+ 필터 입력 완료")
+        
+        filter_b = generate_x(3)
+        print("x 필터 입력 완료")
+        
+        pattern = input_matrix("패턴")
+        print("패턴 입력 완료")
+
+        a_score = Calc.calculate_mac(pattern, filter_a)
+        b_score = Calc.calculate_mac(pattern, filter_b)
+        scores = {
+            "A": a_score,
+            "B": b_score,
+        }
+        result = Calc.decide_result(scores)
+        avg_time = Calc.measure_mac(Calc.calculate_mac, pattern, filter_a)
+        pattern_flat = Calc.pre_process_flat(pattern)
+        filter_flat = Calc.pre_process_flat(filter_a)
+        avg_time_v2 = Calc.measure_mac(Calc.calculate_mac_v2, pattern_flat, filter_flat)
+
+        performance_results = {
+            (len(pattern), "v1"): avg_time,
+            (len(pattern), "v2"): avg_time_v2,
+        }
+
+        print_mac_result(
+            scores,
+            result,
+        )
+        print_performance_table(performance_results, Calc.PERFORMANCE_REPEATS)
+        

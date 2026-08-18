@@ -157,3 +157,35 @@ def print_performance_table(performance_results, repeats):
         )
 
     print()
+
+
+def generate_cross(N):
+    mid = N // 2
+    pattern = []
+
+    for i in range(N):
+        row = []
+        for j in range(N):
+            if i == mid or j == mid:
+                row.append(1)
+            else:
+                row.append(0)
+        pattern.append(row)
+
+    return pattern
+
+
+def generate_x(N):
+    pattern = []
+
+    for i in range(N):
+        row = []
+        for j in range(N):
+            if i == j or i + j == N - 1:
+                row.append(1)
+            else:
+                row.append(0)
+        pattern.append(row)
+
+    return pattern
+    

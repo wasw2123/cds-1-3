@@ -6,6 +6,7 @@ class Menu:
         self.menu = {
             1: ("모드1: 입력 처리(3x3)", Mode.mode1),
             2: ("모드2: JSON 로드 및 스키마 검증", Mode.mode2),
+            3: ("gen_pattern", Mode.mode3),
             0: ("종료", None)
         }
 
